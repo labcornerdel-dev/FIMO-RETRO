@@ -1,0 +1,8 @@
+{
+  "appId": "com.fimo.retro",
+  "appName": "FIMO Retro",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#09090b"
+  }
+}

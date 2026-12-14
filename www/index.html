@@ -1,0 +1,1661 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FIMO Retro - Kamera Film Analog</title>
+    <link rel="stylesheet" href="tailwind.css">
+    <link rel="stylesheet" href="fonts.css">
+    <style>
+        :root {
+            --leather-bg: #18181b;
+            --metal-light: #e4e4e7;
+            --metal-dark: #52525b;
+            --accent-amber: #f59e0b;
+            --led-orange: #ff5e1a;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #09090b;
+            color: #f4f4f5;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+        }
+
+        /* Tekstur Kulit Kamera (Leatherette) */
+        .camera-leather {
+            background-color: #161618;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0),
+                radial-gradient(rgba(0, 0, 0, 0.4) 1px, transparent 0);
+            background-size: 6px 6px;
+            background-position: 0 0, 3px 3px;
+            box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.85);
+        }
+
+        /* Tekstur Logam Brushed Silver / Titanium */
+        .brushed-metal {
+            background: linear-gradient(180deg, #d4d4d8 0%, #a1a1aa 15%, #e4e4e7 50%, #71717a 88%, #52525b 100%);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.7),
+                0 4px 12px rgba(0, 0, 0, 0.6);
+        }
+
+        .brushed-metal-dark {
+            background: linear-gradient(180deg, #3f3f46 0%, #27272a 50%, #18181b 100%);
+            box-shadow: 
+                inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                0 4px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Tombol Shutter Taktil */
+        .shutter-btn {
+            background: radial-gradient(circle at 35% 35%, #ffffff, #d4d4d8 60%, #71717a 100%);
+            box-shadow: 
+                0 6px 0 #3f3f46,
+                0 10px 20px rgba(0, 0, 0, 0.8),
+                inset 0 2px 4px rgba(255, 255, 255, 0.9);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .shutter-btn:active {
+            transform: translateY(4px);
+            box-shadow: 
+                0 2px 0 #3f3f46,
+                0 4px 8px rgba(0, 0, 0, 0.8),
+                inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Layar LCD Counter & LED */
+        .lcd-screen {
+            background: #1b261d;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
+            font-family: 'Orbitron', monospace;
+            color: #84cc16;
+            text-shadow: 0 0 6px rgba(132, 204, 22, 0.5);
+        }
+
+        /* Font Stempel Tanggal 90-an */
+        .date-stamp-font {
+            font-family: 'JetBrains Mono', monospace;
+            color: #ff6a1a;
+            text-shadow: 0 0 4px rgba(255, 85, 0, 0.85), 0 0 8px rgba(255, 40, 0, 0.5);
+            letter-spacing: 0.12em;
+        }
+
+        /* Canister Roll Film 3D CSS */
+        .film-canister {
+            position: relative;
+            border-radius: 8px;
+            box-shadow: 
+                inset -10px 0 18px rgba(0, 0, 0, 0.65),
+                inset 8px 0 12px rgba(255, 255, 255, 0.25),
+                0 10px 20px rgba(0, 0, 0, 0.6);
+            transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        .film-canister::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 36%;
+            height: 8px;
+            background: linear-gradient(90deg, #27272a, #71717a, #18181b);
+            border-radius: 3px 3px 0 0;
+        }
+        .film-canister::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 4%;
+            width: 92%;
+            height: 4px;
+            background: #18181b;
+            border-radius: 0 0 4px 4px;
+        }
+
+        /* Animasi Shutter Tirai */
+        @keyframes shutterFlash {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        .animate-shutter {
+            animation: shutterFlash 0.28s ease-out forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #18181b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #3f3f46;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4 bg-zinc-950">
+
+    <!-- Flash Layar Penuh saat Jepret dengan Mode Flash ON -->
+    <div id="screenFlashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-50"></div>
+
+    <!-- Wadah Utama Bodi Kamera Analog -->
+    <main class="w-full max-w-md sm:max-w-lg rounded-3xl overflow-hidden shadow-2xl border border-zinc-700/80 flex flex-col bg-zinc-900">
+        
+        <!-- PLAT ATAS KAMERA (Brushed Metal Top Plate) -->
+        <header class="brushed-metal px-4 py-3 flex items-center justify-between border-b border-zinc-600 text-zinc-900">
+            <!-- Branding & Jendela Indikator Film -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-3 h-3 rounded-full bg-red-600 shadow-inner border border-red-800 animate-pulse" title="Power On"></div>
+                <div>
+                    <h1 class="font-extrabold tracking-tighter text-base sm:text-lg leading-none text-zinc-900">FIMO<span class="font-normal text-xs ml-1 px-1.5 py-0.5 bg-zinc-900 text-amber-400 rounded">35mm</span></h1>
+                    <p class="text-[10px] font-semibold tracking-widest uppercase text-zinc-700">Analog Film System</p>
+                </div>
+            </div>
+
+            <!-- LCD Counter Frame & Indikator Baterai -->
+            <div class="flex items-center gap-2">
+                <div class="lcd-screen px-2.5 py-1 rounded-md border border-zinc-700 flex items-center gap-2">
+                    <span class="text-[10px] text-lime-500/80">EXP</span>
+                    <span id="frameCounter" class="text-sm font-bold tracking-wider">01/36</span>
+                </div>
+                <!-- Tombol Ganti Kamera (Depan/Belakang) -->
+                <button id="switchCameraBtn" class="p-2 rounded-lg bg-zinc-800 text-zinc-200 hover:bg-zinc-700 active:scale-95 transition shadow" title="Balik Kamera (Depan/Belakang)">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- BAGIAN TENGAH: BODI KULIT & VIEWFINDER OPTIK -->
+        <section class="camera-leather p-3 sm:p-5 flex flex-col gap-3 relative">
+            
+            <!-- Bilah Kontrol Atas Viewfinder (Mode Sumber, Flash, EV) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <!-- Toggle Mode: Kamera Live vs Unggah Foto -->
+                <div class="flex bg-zinc-950/90 p-1 rounded-xl border border-zinc-800">
+                    <button id="modeLiveBtn" class="px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-semibold transition">
+                        Kamera Live
+                    </button>
+                    <button id="modeUploadBtn" class="px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-medium transition">
+                        Unggah Foto
+                    </button>
+                    <input type="file" id="imageUploadInput" accept="image/*" class="hidden">
+                </div>
+
+                <!-- Kontrol Flash & Zoom -->
+                <div class="flex items-center gap-1.5">
+                    <button id="flashToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-amber-500/60 flex items-center gap-1 transition" title="Mode Flash">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M11.3 1.046A1 1 0 0112 2v5h4a1 1 0 01.82 1.573l-7 10A1 1 0 018 18v-5H4a1 1 0 01-.82-1.573l7-10a1 1 0 011.12-.38z" clip-rule="evenodd"/>
+                        </svg>
+                        <span id="flashLabel" class="font-mono text-[11px]">OFF</span>
+                    </button>
+
+                    <button id="zoomToggleBtn" class="px-2.5 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-amber-500/60 font-mono text-[11px] transition" title="Lensa Zoom">
+                        1.0x
+                    </button>
+                </div>
+            </div>
+
+            <!-- JENDELA VIEWFINDER UTAMA -->
+            <div class="relative w-full aspect-[4/3] bg-black rounded-2xl overflow-hidden border-4 border-zinc-800 shadow-[0_0_0_1px_rgba(255,255,255,0.08),inset_0_0_30px_rgba(0,0,0,0.95)] group">
+                
+                <!-- Video Live Kamera -->
+                <video id="cameraVideo" autoplay playsinline muted class="w-full h-full object-cover transition-transform duration-200"></video>
+                
+                <!-- Pratinjau Gambar Unggahan -->
+                <img id="uploadedPreview" alt="Pratinjau Foto" class="hidden w-full h-full object-cover transition-transform duration-200">
+
+                <!-- Fallback Jika Kamera Tidak Tersedia / Izin Ditolak -->
+                <div id="cameraFallback" class="hidden absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950/95">
+                    <div class="w-12 h-12 rounded-full bg-zinc-900 border border-zinc-700 flex items-center justify-center mb-3 text-amber-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                    </div>
+                    <p id="fallbackMessage" class="text-sm font-medium text-zinc-200 mb-1">Kamera tidak terdeteksi atau izin ditolak</p>
+                    <p class="text-xs text-zinc-400 mb-4">Gunakan tombol di bawah untuk mengunggah foto dari galeri dan memprosesnya dengan roll film analog.</p>
+                    <button id="fallbackUploadTrigger" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold text-xs shadow-lg transition">
+                        Pilih Foto dari Perangkat
+                    </button>
+                </div>
+
+                <!-- Overlay Light Leak Real-time Preview -->
+                <div id="lightLeakPreview" class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 mix-blend-screen"
+                     style="background: radial-gradient(circle at 8% 85%, rgba(255, 75, 20, 0.75) 0%, rgba(255, 150, 30, 0.35) 32%, transparent 65%), linear-gradient(125deg, rgba(255, 40, 0, 0.45) 0%, transparent 35%);">
+                </div>
+
+                <!-- Overlay Grain & Vignette Real-time -->
+                <div id="vignettePreview" class="pointer-events-none absolute inset-0 transition-opacity duration-300"
+                     style="background: radial-gradient(circle, transparent 58%, rgba(0,0,0,0.68) 100%);">
+                </div>
+
+                <!-- Garis Bantu Optik Viewfinder (Framing & Focus Crosshair) -->
+                <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+                    <!-- Grid Rule of Thirds tipis -->
+                    <div class="w-full h-full grid grid-cols-3 grid-rows-3 opacity-20">
+                        <div class="border-r border-b border-white/60"></div>
+                        <div class="border-r border-b border-white/60"></div>
+                        <div class="border-b border-white/60"></div>
+                        <div class="border-r border-b border-white/60"></div>
+                        <div class="border-r border-b border-white/60"></div>
+                        <div class="border-b border-white/60"></div>
+                        <div class="border-r border-white/60"></div>
+                        <div class="border-r border-white/60"></div>
+                        <div></div>
+                    </div>
+                    <!-- Kotak Fokus Tengah Klasik -->
+                    <div class="absolute w-14 h-14 border border-amber-400/50 rounded-sm flex items-center justify-center">
+                        <div class="w-1.5 h-1.5 rounded-full bg-amber-400/70"></div>
+                    </div>
+                </div>
+
+                <!-- Pratinjau Stempel Tanggal 90-an di Pojok Kanan Bawah -->
+                <div id="dateStampPreview" class="pointer-events-none absolute bottom-3 right-3.5 date-stamp-font text-xs sm:text-sm font-bold tracking-widest select-none">
+                    '98 12 14
+                </div>
+
+                <!-- Badge Info Roll Film Aktif di Pojok Kiri Atas Viewfinder -->
+                <div class="pointer-events-none absolute top-2.5 left-2.5 px-2 py-0.5 rounded bg-black/60 backdrop-blur-sm border border-white/15 flex items-center gap-1.5">
+                    <span id="vfFilmDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    <span id="vfFilmName" class="text-[11px] font-mono font-bold text-white tracking-wide">KODA 64</span>
+                    <span id="vfFilmEra" class="text-[9px] font-mono px-1 rounded bg-amber-500/25 text-amber-300 border border-amber-500/40">70s</span>
+                </div>
+
+                <!-- Tirai Shutter Hitam saat Jepret -->
+                <div id="shutterCurtain" class="pointer-events-none absolute inset-0 bg-black opacity-0 z-20"></div>
+            </div>
+
+            <!-- PANEL EFEK ANALOG CEPAT (Toggles: Stempel Tanggal, Bocor Cahaya, Debu & Goresan, Bingkai) -->
+            <div class="grid grid-cols-4 gap-1.5 pt-1">
+                <button id="toggleDateBtn" class="fx-toggle-btn active bg-zinc-800/90 border border-amber-500/70 text-amber-300 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition">
+                    <span class="text-[10px] font-mono font-bold">'98 DATE</span>
+                    <span class="text-[10px] text-zinc-300 leading-tight">Tanggal</span>
+                </button>
+
+                <button id="toggleLeakBtn" class="fx-toggle-btn bg-zinc-900/90 border border-zinc-800 text-zinc-400 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition">
+                    <span class="text-[10px] font-mono font-bold">LEAK</span>
+                    <span class="text-[10px] leading-tight">Bocor Cahaya</span>
+                </button>
+
+                <button id="toggleDustBtn" class="fx-toggle-btn active bg-zinc-800/90 border border-amber-500/70 text-amber-300 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition">
+                    <span class="text-[10px] font-mono font-bold">GRAIN+</span>
+                    <span class="text-[10px] text-zinc-300 leading-tight">Debu & Serat</span>
+                </button>
+
+                <button id="toggleFrameBtn" class="fx-toggle-btn bg-zinc-900/90 border border-zinc-800 text-zinc-400 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition">
+                    <span id="frameModeBadge" class="text-[10px] font-mono font-bold">FULL</span>
+                    <span class="text-[10px] leading-tight">Bingkai 35mm</span>
+                </button>
+            </div>
+
+            <!-- KONTROL KOMPENSASI EKSPOSUR (EV DIAL) & KUSTOM TANGGAL -->
+            <div class="flex items-center justify-between bg-zinc-950/70 border border-zinc-800/90 rounded-2xl px-3 py-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <span class="text-zinc-400 font-mono text-[11px]">EV</span>
+                    <input id="evSlider" type="range" min="-2" max="2" step="0.5" value="0" class="w-24 sm:w-28 accent-amber-500 cursor-pointer">
+                    <span id="evValue" class="font-mono text-amber-400 font-bold w-8 text-right">0.0</span>
+                </div>
+
+                <!-- Pilihan Format Tanggal (Era Roll Film vs Tahun Sekarang) -->
+                <button id="cycleDateStyleBtn" class="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-300 hover:border-amber-500/50 transition" title="Ganti Mode Tahun Stempel Tanggal">
+                    Tanggal: <span id="dateYearMode" class="text-amber-400 font-bold">Era ('74)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- DEK BAWAH: ROLL FILM CARTRIDGE, TOMBOL SHUTTER, & KAMAR GELAP -->
+        <footer class="brushed-metal-dark px-4 py-4 border-t border-zinc-700/80 flex items-center justify-between gap-2">
+            
+            <!-- Tombol Ganti Roll Film (Menampilkan Mini Canister Aktif) -->
+            <button id="openFilmDrawerBtn" class="flex items-center gap-2.5 bg-zinc-900/95 hover:bg-zinc-800 border border-zinc-700 rounded-2xl p-2 pr-3 transition active:scale-95 group">
+                <div id="miniCanister" class="w-8 h-11 rounded bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-600 flex flex-col items-center justify-center text-zinc-950 font-black text-[9px] leading-none shadow-md border border-black/30">
+                    <span>KODA</span>
+                    <span class="text-[8px] font-mono mt-0.5">64</span>
+                </div>
+                <div class="text-left">
+                    <div class="flex items-center gap-1">
+                        <p class="text-[10px] uppercase tracking-wider text-zinc-400 group-hover:text-amber-400 transition">Roll Film</p>
+                        <span id="activeFilmEraBadge" class="text-[9px] font-mono px-1 rounded bg-zinc-800 text-amber-400">70s</span>
+                    </div>
+                    <p id="activeFilmTitle" class="text-xs font-bold text-white truncate max-w-[78px] sm:max-w-[95px]">KODA 64</p>
+                </div>
+            </button>
+
+            <!-- TOMBOL SHUTTER UTAMA -->
+            <div class="flex flex-col items-center">
+                <button id="shutterBtn" class="shutter-btn w-16 h-16 sm:w-[70px] sm:h-[70px] rounded-full border-4 border-zinc-800 flex items-center justify-center relative" aria-label="Jepret Foto">
+                    <div class="w-11 h-11 rounded-full border border-zinc-400/60"></div>
+                </button>
+            </div>
+
+            <!-- Tombol Kamar Gelap / Galeri Hasil Cuci Cetak -->
+            <button id="openDarkroomBtn" class="flex items-center gap-2.5 bg-zinc-900/95 hover:bg-zinc-800 border border-zinc-700 rounded-2xl p-2 pl-3 transition active:scale-95 relative group">
+                <div class="text-right">
+                    <p class="text-[10px] uppercase tracking-wider text-zinc-400 group-hover:text-amber-400 transition">Kamar Gelap</p>
+                    <p class="text-xs font-bold text-white"><span id="galleryCount">0</span> Foto</p>
+                </div>
+                <div class="w-10 h-11 rounded-lg bg-zinc-950 border border-zinc-700 overflow-hidden flex items-center justify-center relative">
+                    <img id="latestThumbImg" src="" alt="Hasil Terakhir" class="hidden w-full h-full object-cover">
+                    <svg id="emptyThumbIcon" class="w-5 h-5 text-zinc-600" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </div>
+                <span id="newBadge" class="hidden absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full bg-red-600 text-[10px] font-bold flex items-center justify-center text-white shadow">!</span>
+            </button>
+        </footer>
+    </main>
+
+    <!-- LACI PILIHAN ROLL FILM (FILM CARTRIDGE DRAWER MODAL) -->
+    <div id="filmDrawerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div class="bg-zinc-900 border border-zinc-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[88vh]">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950">
+                <div>
+                    <h2 class="text-base font-bold text-white">Pilih Roll Film 35mm</h2>
+                    <p class="text-xs text-zinc-400">Jelajahi karakter warna & butiran khas era 70s hingga 2000s</p>
+                </div>
+                <button id="closeFilmDrawerBtn" class="p-2 rounded-full bg-zinc-800 text-zinc-300 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Tab Filter Era Dekade (Semua / 70s / 80s / 90s / 2000s) -->
+            <div id="eraFilterTabs" class="px-4 py-2.5 bg-zinc-950/90 border-b border-zinc-800 flex items-center gap-1.5 overflow-x-auto">
+                <button data-era="ALL" class="era-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-zinc-950 whitespace-nowrap transition">
+                    Semua (16)
+                </button>
+                <button data-era="70s" class="era-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/50 whitespace-nowrap transition">
+                    70s Vintage
+                </button>
+                <button data-era="80s" class="era-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/50 whitespace-nowrap transition">
+                    80s Retro
+                </button>
+                <button data-era="90s" class="era-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/50 whitespace-nowrap transition">
+                    90s Nostalgia
+                </button>
+                <button data-era="2000s" class="era-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/50 whitespace-nowrap transition">
+                    2000s Y2K
+                </button>
+            </div>
+
+            <!-- Daftar Kartu Selongsong Film -->
+            <div id="filmRollGrid" class="p-4 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-3.5 max-h-[62vh]">
+                <!-- Diisi secara dinamis oleh JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL KAMAR GELAP (DARKROOM / CONTACT SHEET GALLERY) -->
+    <div id="darkroomModal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-40 hidden flex flex-col">
+        <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-950">
+            <div>
+                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-red-600 inline-block"></span>
+                    Kamar Gelap (Contact Sheet)
+                </h2>
+                <p class="text-xs text-zinc-400">Hasil cuci cetak roll film Anda</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="clearRollBtn" class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-zinc-700 text-xs text-red-400 hover:bg-red-950/40 transition">
+                    Kosongkan
+                </button>
+                <button id="closeDarkroomBtn" class="p-2 rounded-full bg-zinc-800 text-zinc-300 hover:text-white">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="darkroomBody" class="flex-1 overflow-y-auto p-4 sm:p-6">
+            <div id="emptyDarkroomState" class="h-full flex flex-col items-center justify-center text-center py-16">
+                <p class="text-zinc-400 text-sm font-medium">Belum ada negatif film yang dicetak.</p>
+                <p class="text-zinc-500 text-xs mt-1">Tekan tombol shutter kamera untuk mulai memotret.</p>
+            </div>
+            <div id="photoGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 max-w-4xl mx-auto"></div>
+        </div>
+    </div>
+
+    <!-- MODAL PENINJAU FOTO TUNGGAL (LIGHTBOX VIEWER) -->
+    <div id="photoViewerModal" class="fixed inset-0 bg-black/95 z-50 hidden flex flex-col items-center justify-center p-4">
+        <div class="w-full max-w-2xl flex items-center justify-between mb-3">
+            <div class="text-xs font-mono text-amber-400" id="viewerFilmBadge">KODA 64</div>
+            <button id="closeViewerBtn" class="p-2 rounded-full bg-zinc-800 text-white hover:bg-zinc-700">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        <div class="max-h-[72vh] overflow-hidden rounded-xl border border-zinc-800 shadow-2xl bg-zinc-950 flex items-center justify-center">
+            <img id="viewerFullImg" src="" alt="Hasil Cetak Analog" class="max-h-[72vh] w-auto object-contain">
+        </div>
+
+        <div class="w-full max-w-2xl mt-4 flex items-center justify-between gap-3">
+            <span id="viewerTimestamp" class="text-xs text-zinc-400 font-mono"></span>
+            <div class="flex items-center gap-2">
+                <button id="deleteSingleBtn" class="px-4 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-red-400 text-xs font-semibold hover:bg-red-950/50 transition">
+                    Hapus
+                </button>
+                <button id="downloadSingleBtn" class="px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 text-xs font-bold shadow-lg transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Simpan JPG
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NOTIFIKASI TOAST SINGKAT -->
+    <div id="toastNotification" class="fixed top-16 left-1/2 -translate-x-1/2 bg-zinc-900/95 border border-amber-500/50 text-amber-300 text-xs font-medium px-4 py-2 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+        Roll Film diganti
+    </div>
+
+    <!-- Canvas Tersembunyi untuk Pemrosesan Gambar Resolusi Tinggi -->
+    <canvas id="processingCanvas" class="hidden"></canvas>
+
+    <script>
+        // 1. KATALOG 16 ROLL FILM 35MM DIKELOMPOKKAN BERDASARKAN ERA (70s, 80s, 90s, 2000s)
+        const FILM_STOCKS = [
+            // ================= ERA 1970s =================
+            {
+                id: 'koda64',
+                era: '70s',
+                yearStamp: "'74",
+                code: 'KODA 64',
+                name: 'Kodachrome 64 (1974)',
+                iso: 'ISO 64',
+                tagline: 'Kodachrome ikonik: merah & kuning kaya, kontras hangat, bayangan pekat.',
+                canisterGradient: 'from-red-600 via-amber-500 to-yellow-500',
+                labelText: 'text-zinc-950',
+                dotColor: '#ef4444',
+                cssFilter: 'contrast(1.22) saturate(1.28) sepia(0.24) brightness(0.98)',
+                grainAmount: 18,
+                vignetteStrength: 0.44,
+                halation: false,
+                grade: { rMult: 1.14, gMult: 1.03, bMult: 0.82, rAdd: 14, gAdd: 6, bAdd: -10, contrast: 1.20, sat: 1.26 }
+            },
+            {
+                id: 'pola77',
+                era: '70s',
+                yearStamp: "'77",
+                code: 'POLA 77',
+                name: 'Polaroid SX-70 (1977)',
+                iso: 'ISO 150',
+                tagline: 'Instan 70-an: rona pudar kehijauan/krem, kontras lembut, vignette klasik.',
+                canisterGradient: 'from-stone-200 via-amber-200 to-emerald-600',
+                labelText: 'text-zinc-950',
+                dotColor: '#a7f3d0',
+                cssFilter: 'contrast(0.94) saturate(0.88) sepia(0.28) hue-rotate(8deg) brightness(1.05)',
+                grainAmount: 22,
+                vignetteStrength: 0.56,
+                halation: false,
+                grade: { rMult: 1.02, gMult: 1.05, bMult: 0.90, rAdd: 14, gAdd: 16, bAdd: 8, contrast: 0.94, sat: 0.86 }
+            },
+            {
+                id: 'agfa72',
+                era: '70s',
+                yearStamp: "'72",
+                code: 'AGFA 72',
+                name: 'Agfacolor CNS (1972)',
+                iso: 'ISO 80',
+                tagline: 'Cokelat keemasan nostalgia, saturasi lembut, nuansa sore hari 70-an.',
+                canisterGradient: 'from-orange-700 via-amber-600 to-stone-700',
+                labelText: 'text-white',
+                dotColor: '#d97706',
+                cssFilter: 'contrast(1.06) saturate(0.92) sepia(0.36) brightness(1.01)',
+                grainAmount: 24,
+                vignetteStrength: 0.48,
+                halation: false,
+                grade: { rMult: 1.12, gMult: 1.01, bMult: 0.78, rAdd: 16, gAdd: 8, bAdd: -12, contrast: 1.06, sat: 0.92 }
+            },
+            {
+                id: 'orwo75',
+                era: '70s',
+                yearStamp: "'75",
+                code: 'ORWO NP20',
+                name: 'ORWO NP20 B&W (1975)',
+                iso: 'ISO 80',
+                tagline: 'Hitam putih kontras tinggi khas Eropa Timur tahun 70-an dengan grain tebal.',
+                canisterGradient: 'from-stone-400 via-zinc-600 to-stone-900',
+                labelText: 'text-white',
+                dotColor: '#d6d3d1',
+                cssFilter: 'grayscale(1) contrast(1.42) brightness(0.96)',
+                grainAmount: 32,
+                vignetteStrength: 0.54,
+                halation: false,
+                mono: true,
+                grade: { rMult: 1, gMult: 1, bMult: 1, rAdd: -2, gAdd: -2, bAdd: -2, contrast: 1.40, sat: 0 }
+            },
+
+            // ================= ERA 1980s =================
+            {
+                id: 'ektar84',
+                era: '80s',
+                yearStamp: "'84",
+                code: 'EKTAR 84',
+                name: 'Ektar Vivid 84 (1984)',
+                iso: 'ISO 100',
+                tagline: 'Warna jenuh hidup, kontras tajam, nuansa fotografi jalanan era 80-an.',
+                canisterGradient: 'from-amber-500 via-yellow-400 to-red-600',
+                labelText: 'text-zinc-950',
+                dotColor: '#f59e0b',
+                cssFilter: 'contrast(1.20) saturate(1.36) sepia(0.12) brightness(1.02)',
+                grainAmount: 16,
+                vignetteStrength: 0.36,
+                halation: false,
+                grade: { rMult: 1.10, gMult: 1.03, bMult: 0.92, rAdd: 8, gAdd: 4, bAdd: -4, contrast: 1.18, sat: 1.32 }
+            },
+            {
+                id: 'cine800t',
+                era: '80s',
+                yearStamp: "'86",
+                code: 'CINE 800T',
+                name: 'CineStill 800T (1986)',
+                iso: 'ISO 800',
+                tagline: 'Film sinema malam dengan efek halation merah-oranye & tone tungsten dingin.',
+                canisterGradient: 'from-sky-600 via-indigo-700 to-rose-700',
+                labelText: 'text-white',
+                dotColor: '#38bdf8',
+                cssFilter: 'contrast(1.18) saturate(1.24) hue-rotate(14deg) brightness(0.98)',
+                grainAmount: 28,
+                vignetteStrength: 0.50,
+                halation: true,
+                grade: { rMult: 0.92, gMult: 1.00, bMult: 1.18, rAdd: 2, gAdd: 2, bAdd: 18, contrast: 1.16, sat: 1.22 }
+            },
+            {
+                id: 'fuji88',
+                era: '80s',
+                yearStamp: "'88",
+                code: 'FUJI 88',
+                name: 'Fujicolor HR 88 (1988)',
+                iso: 'ISO 100',
+                tagline: 'Hijau zamrud dan biru langit pekat khas katalog Jepang tahun 80-an.',
+                canisterGradient: 'from-emerald-500 via-green-500 to-sky-700',
+                labelText: 'text-zinc-950',
+                dotColor: '#10b981',
+                cssFilter: 'contrast(1.14) saturate(1.26) hue-rotate(10deg) brightness(1.03)',
+                grainAmount: 17,
+                vignetteStrength: 0.34,
+                halation: false,
+                grade: { rMult: 0.94, gMult: 1.09, bMult: 1.08, rAdd: -2, gAdd: 10, bAdd: 12, contrast: 1.14, sat: 1.24 }
+            },
+            {
+                id: 'ilford82',
+                era: '80s',
+                yearStamp: "'82",
+                code: 'ILFORD 82',
+                name: 'Ilford FP4 Plus (1982)',
+                iso: 'ISO 125',
+                tagline: 'Hitam putih dokumenter klasik dengan gradasi abu-abu halus dan tajam.',
+                canisterGradient: 'from-zinc-200 via-zinc-500 to-zinc-800',
+                labelText: 'text-zinc-950',
+                dotColor: '#f4f4f5',
+                cssFilter: 'grayscale(1) contrast(1.22) brightness(1.02)',
+                grainAmount: 20,
+                vignetteStrength: 0.40,
+                halation: false,
+                mono: true,
+                grade: { rMult: 1, gMult: 1, bMult: 1, rAdd: 4, gAdd: 4, bAdd: 4, contrast: 1.22, sat: 0 }
+            },
+
+            // ================= ERA 1990s =================
+            {
+                id: 'gold200',
+                era: '90s',
+                yearStamp: "'94",
+                code: 'GOLD 200',
+                name: 'Kodak Gold 200 (1994)',
+                iso: 'ISO 200',
+                tagline: 'Warna keemasan hangat untuk momen liburan & keluarga tahun 90-an.',
+                canisterGradient: 'from-yellow-400 via-amber-500 to-orange-600',
+                labelText: 'text-zinc-950',
+                dotColor: '#fbbf24',
+                cssFilter: 'contrast(1.10) saturate(1.24) sepia(0.26) hue-rotate(-6deg)',
+                grainAmount: 21,
+                vignetteStrength: 0.38,
+                halation: false,
+                grade: { rMult: 1.12, gMult: 1.05, bMult: 0.80, rAdd: 14, gAdd: 8, bAdd: -12, contrast: 1.10, sat: 1.22 }
+            },
+            {
+                id: 'superia400',
+                era: '90s',
+                yearStamp: "'98",
+                code: 'SUPERIA 400',
+                name: 'Superia X-Tra 400 (1998)',
+                iso: 'ISO 400',
+                tagline: 'Warna natural dengan sedikit tint magenta/hijau khas kamera saku 90-an.',
+                canisterGradient: 'from-green-600 via-emerald-600 to-fuchsia-800',
+                labelText: 'text-white',
+                dotColor: '#22c55e',
+                cssFilter: 'contrast(1.12) saturate(1.18) hue-rotate(12deg)',
+                grainAmount: 25,
+                vignetteStrength: 0.40,
+                halation: false,
+                grade: { rMult: 1.03, gMult: 1.07, bMult: 1.07, rAdd: 5, gAdd: 9, bAdd: 8, contrast: 1.12, sat: 1.16 }
+            },
+            {
+                id: 'dispo96',
+                era: '90s',
+                yearStamp: "'96",
+                code: 'DISPO 96',
+                name: 'QuickSnap Dispo (1996)',
+                iso: 'ISO 800',
+                tagline: 'Karakter kamera sekali pakai: vignette kuat, flash keras, warna sedikit pudar.',
+                canisterGradient: 'from-lime-500 via-emerald-500 to-teal-800',
+                labelText: 'text-zinc-950',
+                dotColor: '#84cc16',
+                cssFilter: 'contrast(1.16) saturate(1.15) sepia(0.20) hue-rotate(-10deg) brightness(1.03)',
+                grainAmount: 34,
+                vignetteStrength: 0.66,
+                halation: false,
+                grade: { rMult: 1.04, gMult: 1.09, bMult: 0.86, rAdd: 12, gAdd: 16, bAdd: -4, contrast: 1.16, sat: 1.14 }
+            },
+            {
+                id: 'portra99',
+                era: '90s',
+                yearStamp: "'99",
+                code: 'PORTRA 99',
+                name: 'Portra Pastel 99 (1999)',
+                iso: 'ISO 400',
+                tagline: 'Warna kulit lembut, pastel hangat, dan highlight halus khas akhir 90-an.',
+                canisterGradient: 'from-amber-200 via-orange-300 to-amber-500',
+                labelText: 'text-zinc-950',
+                dotColor: '#fdba74',
+                cssFilter: 'contrast(1.03) saturate(1.12) sepia(0.18) brightness(1.05)',
+                grainAmount: 19,
+                vignetteStrength: 0.30,
+                halation: false,
+                grade: { rMult: 1.07, gMult: 1.03, bMult: 0.93, rAdd: 13, gAdd: 9, bAdd: 4, contrast: 1.03, sat: 1.10 }
+            },
+
+            // ================= ERA 2000s =================
+            {
+                id: 'y2k800',
+                era: '2000s',
+                yearStamp: "'00",
+                code: 'Y2K 800',
+                name: 'Millennium Y2K 800 (2000)',
+                iso: 'ISO 800',
+                tagline: 'Nuansa milenium baru dengan warna mencolok, sedikit cyan-biru & kontras tajam.',
+                canisterGradient: 'from-cyan-400 via-sky-500 to-indigo-700',
+                labelText: 'text-zinc-950',
+                dotColor: '#22d3ee',
+                cssFilter: 'contrast(1.24) saturate(1.30) hue-rotate(16deg) brightness(1.02)',
+                grainAmount: 27,
+                vignetteStrength: 0.44,
+                halation: false,
+                grade: { rMult: 0.95, gMult: 1.05, bMult: 1.16, rAdd: -2, gAdd: 8, bAdd: 16, contrast: 1.22, sat: 1.28 }
+            },
+            {
+                id: 'xpro200',
+                era: '2000s',
+                yearStamp: "'03",
+                code: 'X-PRO 200',
+                name: 'Cross-Process 200 (2003)',
+                iso: 'ISO 200',
+                tagline: 'Efek Cross-Processing: warna kehijauan-kuning dramatis & bayangan ungu/biru.',
+                canisterGradient: 'from-cyan-500 via-lime-400 to-yellow-500',
+                labelText: 'text-zinc-950',
+                dotColor: '#a3e635',
+                cssFilter: 'contrast(1.34) saturate(1.45) hue-rotate(-16deg)',
+                grainAmount: 25,
+                vignetteStrength: 0.52,
+                halation: false,
+                specialMode: 'XPRO',
+                grade: { rMult: 1.10, gMult: 1.12, bMult: 0.88, rAdd: 6, gAdd: 10, bAdd: 14, contrast: 1.32, sat: 1.40 }
+            },
+            {
+                id: 'lomo400',
+                era: '2000s',
+                yearStamp: "'05",
+                code: 'LOMO 400',
+                name: 'Lomo LC-A 400 (2005)',
+                iso: 'ISO 400',
+                tagline: 'Saturasi ekstrem, vignette gelap di sudut, kontras tinggi khas lomography 2000-an.',
+                canisterGradient: 'from-rose-600 via-purple-600 to-amber-500',
+                labelText: 'text-white',
+                dotColor: '#f43f5e',
+                cssFilter: 'contrast(1.32) saturate(1.55) brightness(0.98)',
+                grainAmount: 29,
+                vignetteStrength: 0.72,
+                halation: false,
+                grade: { rMult: 1.16, gMult: 1.06, bMult: 1.08, rAdd: 8, gAdd: 2, bAdd: 6, contrast: 1.30, sat: 1.50 }
+            },
+            {
+                id: 'digi04',
+                era: '2000s',
+                yearStamp: "'04",
+                code: 'DIGI 04',
+                name: 'Early CCD Digicam (2004)',
+                iso: 'ISO 100',
+                tagline: 'Simulasi sensor CCD awal 2000-an: warna sejuk kebiruan & highlight bloom.',
+                canisterGradient: 'from-slate-300 via-sky-300 to-slate-600',
+                labelText: 'text-zinc-950',
+                dotColor: '#7dd3fc',
+                cssFilter: 'contrast(1.16) saturate(1.12) hue-rotate(12deg) brightness(1.06)',
+                grainAmount: 14,
+                vignetteStrength: 0.25,
+                halation: false,
+                specialMode: 'DIGI_CCD',
+                grade: { rMult: 0.94, gMult: 1.02, bMult: 1.14, rAdd: 4, gAdd: 8, bAdd: 16, contrast: 1.15, sat: 1.10 }
+            }
+        ];
+
+        const DARKROOM_STORAGE_KEY = 'fimo_retro_darkroom_photos_v2';
+
+        // 2. STATE APLIKASI
+        const state = {
+            activeFilm: FILM_STOCKS[0],
+            selectedEraTab: 'ALL', // 'ALL' | '70s' | '80s' | '90s' | '2000s'
+            sourceMode: 'live', // 'live' | 'upload'
+            facingMode: 'environment', // 'environment' | 'user'
+            stream: null,
+            flashMode: 'OFF', // 'OFF' | 'ON'
+            zoomLevel: 1.0,
+            evCompensation: 0,
+            fxDateStamp: true,
+            dateMode: 'ERA', // 'ERA' (mengikuti tahun roll film) | 'CURRENT' (tahun sekarang)
+            fxLightLeak: false,
+            fxDustGrain: true,
+            frameStyle: 'FULL', // 'FULL' | 'SPROCKET' | 'SLIDE'
+            exposureCount: 1,
+            maxExposures: 36,
+            photos: [], // Menyimpan { id, dataUrl, filmCode, filmName, era, timestamp }
+            selectedPhotoId: null
+        };
+
+        // 3. SINTESIS SUARA MEKANIK KAMERA (Web Audio API)
+        const SoundFX = {
+            ctx: null,
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) this.ctx = new AudioContext();
+                }
+            },
+            playShutter() {
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+
+                    // Klik tirai pertama (metallic transient)
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(950, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+
+                    // Suara kokang mekanik halus setelah shutter
+                    const osc2 = this.ctx.createOscillator();
+                    const gain2 = this.ctx.createGain();
+                    osc2.type = 'sawtooth';
+                    osc2.frequency.setValueAtTime(220, now + 0.08);
+                    osc2.frequency.linearRampToValueAtTime(420, now + 0.16);
+                    gain2.gain.setValueAtTime(0.12, now + 0.08);
+                    gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc2.connect(gain2);
+                    gain2.connect(this.ctx.destination);
+                    osc2.start(now + 0.08);
+                    osc2.stop(now + 0.19);
+                } catch (e) {
+                    // Abaikan jika browser memblokir audio sebelum interaksi
+                }
+            },
+            playFilmLoad() {
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(640, now + 0.12);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } catch (e) {}
+            }
+        };
+
+        // 4. REFERENSI ELEMEN DOM
+        const dom = {
+            video: document.getElementById('cameraVideo'),
+            uploadedPreview: document.getElementById('uploadedPreview'),
+            cameraFallback: document.getElementById('cameraFallback'),
+            fallbackMessage: document.getElementById('fallbackMessage'),
+            fallbackUploadTrigger: document.getElementById('fallbackUploadTrigger'),
+            imageUploadInput: document.getElementById('imageUploadInput'),
+            modeLiveBtn: document.getElementById('modeLiveBtn'),
+            modeUploadBtn: document.getElementById('modeUploadBtn'),
+            switchCameraBtn: document.getElementById('switchCameraBtn'),
+            flashToggleBtn: document.getElementById('flashToggleBtn'),
+            flashLabel: document.getElementById('flashLabel'),
+            zoomToggleBtn: document.getElementById('zoomToggleBtn'),
+            evSlider: document.getElementById('evSlider'),
+            evValue: document.getElementById('evValue'),
+            lightLeakPreview: document.getElementById('lightLeakPreview'),
+            vignettePreview: document.getElementById('vignettePreview'),
+            dateStampPreview: document.getElementById('dateStampPreview'),
+            vfFilmDot: document.getElementById('vfFilmDot'),
+            vfFilmName: document.getElementById('vfFilmName'),
+            vfFilmEra: document.getElementById('vfFilmEra'),
+            shutterCurtain: document.getElementById('shutterCurtain'),
+            screenFlashOverlay: document.getElementById('screenFlashOverlay'),
+            frameCounter: document.getElementById('frameCounter'),
+            toggleDateBtn: document.getElementById('toggleDateBtn'),
+            toggleLeakBtn: document.getElementById('toggleLeakBtn'),
+            toggleDustBtn: document.getElementById('toggleDustBtn'),
+            toggleFrameBtn: document.getElementById('toggleFrameBtn'),
+            frameModeBadge: document.getElementById('frameModeBadge'),
+            cycleDateStyleBtn: document.getElementById('cycleDateStyleBtn'),
+            dateYearMode: document.getElementById('dateYearMode'),
+            miniCanister: document.getElementById('miniCanister'),
+            activeFilmTitle: document.getElementById('activeFilmTitle'),
+            activeFilmEraBadge: document.getElementById('activeFilmEraBadge'),
+            openFilmDrawerBtn: document.getElementById('openFilmDrawerBtn'),
+            filmDrawerModal: document.getElementById('filmDrawerModal'),
+            closeFilmDrawerBtn: document.getElementById('closeFilmDrawerBtn'),
+            eraFilterTabs: document.getElementById('eraFilterTabs'),
+            filmRollGrid: document.getElementById('filmRollGrid'),
+            shutterBtn: document.getElementById('shutterBtn'),
+            openDarkroomBtn: document.getElementById('openDarkroomBtn'),
+            darkroomModal: document.getElementById('darkroomModal'),
+            closeDarkroomBtn: document.getElementById('closeDarkroomBtn'),
+            photoGrid: document.getElementById('photoGrid'),
+            emptyDarkroomState: document.getElementById('emptyDarkroomState'),
+            galleryCount: document.getElementById('galleryCount'),
+            latestThumbImg: document.getElementById('latestThumbImg'),
+            emptyThumbIcon: document.getElementById('emptyThumbIcon'),
+            newBadge: document.getElementById('newBadge'),
+            clearRollBtn: document.getElementById('clearRollBtn'),
+            photoViewerModal: document.getElementById('photoViewerModal'),
+            viewerFullImg: document.getElementById('viewerFullImg'),
+            viewerFilmBadge: document.getElementById('viewerFilmBadge'),
+            viewerTimestamp: document.getElementById('viewerTimestamp'),
+            closeViewerBtn: document.getElementById('closeViewerBtn'),
+            downloadSingleBtn: document.getElementById('downloadSingleBtn'),
+            deleteSingleBtn: document.getElementById('deleteSingleBtn'),
+            toastNotification: document.getElementById('toastNotification'),
+            canvas: document.getElementById('processingCanvas')
+        };
+
+        // 5. FUNGSI NOTIFIKASI TOAST
+        let toastTimeout;
+        function showToast(msg) {
+            dom.toastNotification.textContent = msg;
+            dom.toastNotification.classList.remove('opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                dom.toastNotification.classList.add('opacity-0');
+            }, 2000);
+        }
+
+        // 6. INISIALISASI KAMERA WEBRTC
+        async function startCamera() {
+            if (state.sourceMode !== 'live') return;
+
+            if (state.stream) {
+                state.stream.getTracks().forEach(track => track.stop());
+            }
+
+            dom.cameraFallback.classList.add('hidden');
+            dom.uploadedPreview.classList.add('hidden');
+            dom.video.classList.remove('hidden');
+
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error('Browser tidak mendukung akses kamera.');
+                }
+
+                const constraints = {
+                    video: {
+                        facingMode: state.facingMode,
+                        width: { ideal: 1600 },
+                        height: { ideal: 1200 }
+                    },
+                    audio: false
+                };
+
+                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                state.stream = stream;
+                dom.video.srcObject = stream;
+            } catch (err) {
+                dom.video.classList.add('hidden');
+                dom.cameraFallback.classList.remove('hidden');
+                dom.fallbackMessage.textContent = 'Kamera tidak aktif atau izin belum diberikan.';
+            }
+        }
+
+        // 7. PEMBARUAN PRATINJAU VIEWFINDER REAL-TIME
+        function updateViewfinderAppearance() {
+            const film = state.activeFilm;
+            const evBrightness = 1 + (state.evCompensation * 0.14);
+            const combinedFilter = `${film.cssFilter} brightness(${evBrightness.toFixed(2)})`;
+
+            dom.video.style.filter = combinedFilter;
+            dom.uploadedPreview.style.filter = combinedFilter;
+
+            // Mirror jika kamera depan
+            const mirrorScale = (state.sourceMode === 'live' && state.facingMode === 'user') ? -1 : 1;
+            const transformStr = `scaleX(${mirrorScale * state.zoomLevel}) scaleY(${state.zoomLevel})`;
+            dom.video.style.transform = transformStr;
+            dom.uploadedPreview.style.transform = transformStr;
+
+            // Vignette & Light leak preview
+            dom.vignettePreview.style.opacity = film.vignetteStrength;
+            dom.lightLeakPreview.style.opacity = state.fxLightLeak ? '0.85' : '0';
+
+            // Stempel Tanggal & Label Tombol Mode Tahun
+            dom.dateStampPreview.style.display = state.fxDateStamp ? 'block' : 'none';
+            dom.dateStampPreview.textContent = getFormattedDateStamp();
+            if (state.dateMode === 'ERA') {
+                dom.dateYearMode.textContent = `Era (${film.yearStamp})`;
+            } else {
+                const nowYear = `'${String(new Date().getFullYear()).slice(-2)}`;
+                dom.dateYearMode.textContent = `Kini (${nowYear})`;
+            }
+
+            // Info Roll Film pada UI
+            dom.vfFilmName.textContent = film.code;
+            dom.vfFilmEra.textContent = film.era;
+            dom.vfFilmDot.style.backgroundColor = film.dotColor;
+            dom.activeFilmTitle.textContent = film.code;
+            dom.activeFilmEraBadge.textContent = film.era;
+
+            // Mini Canister
+            dom.miniCanister.className = `w-8 h-11 rounded bg-gradient-to-r ${film.canisterGradient} flex flex-col items-center justify-center ${film.labelText} font-black text-[8px] leading-none shadow-md border border-black/30`;
+            const parts = film.code.split(' ');
+            dom.miniCanister.innerHTML = `<span class="tracking-tighter">${parts[0]}</span><span class="text-[7px] font-mono mt-0.5">${parts[1] || ''}</span>`;
+        }
+
+        function getFormattedDateStamp() {
+            const now = new Date();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            const yy = state.dateMode === 'ERA'
+                ? state.activeFilm.yearStamp
+                : `'${String(now.getFullYear()).slice(-2)}`;
+            return `${yy} ${mm} ${dd}`;
+        }
+
+        // 8. RENDER LACI PILIHAN ROLL FILM BERDASARKAN TAB ERA
+        function renderFilmDrawer() {
+            // Perbarui gaya tombol tab era
+            const tabButtons = dom.eraFilterTabs.querySelectorAll('.era-tab-btn');
+            tabButtons.forEach(btn => {
+                const era = btn.getAttribute('data-era');
+                if (era === state.selectedEraTab) {
+                    btn.className = 'era-tab-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-500 text-zinc-950 whitespace-nowrap transition shadow';
+                } else {
+                    btn.className = 'era-tab-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:border-amber-500/50 whitespace-nowrap transition';
+                }
+            });
+
+            const filteredFilms = state.selectedEraTab === 'ALL'
+                ? FILM_STOCKS
+                : FILM_STOCKS.filter(f => f.era === state.selectedEraTab);
+
+            dom.filmRollGrid.innerHTML = '';
+            filteredFilms.forEach(film => {
+                const isSelected = film.id === state.activeFilm.id;
+                const card = document.createElement('button');
+                card.className = `p-3 rounded-2xl border text-left flex flex-col items-center transition relative ${
+                    isSelected 
+                        ? 'bg-zinc-800 border-amber-500 shadow-[0_0_15px_rgba(245,158,11,0.25)]' 
+                        : 'bg-zinc-950/90 border-zinc-800 hover:border-zinc-600'
+                }`;
+
+                card.innerHTML = `
+                    <span class="absolute top-2 left-2 text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-zinc-900/90 text-amber-400 border border-zinc-700">${film.era}</span>
+                    ${isSelected ? '<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-amber-400"></span>' : ''}
+                    <div class="film-canister w-14 h-20 mt-3 mb-2.5 bg-gradient-to-r ${film.canisterGradient} flex flex-col items-center justify-center ${film.labelText} px-1 text-center">
+                        <span class="font-black text-[11px] tracking-tight leading-tight">${film.code}</span>
+                        <span class="text-[8px] font-mono opacity-85 mt-1 border-t border-current pt-0.5">${film.iso}</span>
+                    </div>
+                    <p class="text-xs font-bold text-white text-center leading-tight">${film.name}</p>
+                    <p class="text-[10px] text-zinc-400 text-center mt-1 line-clamp-2 leading-snug">${film.tagline}</p>
+                `;
+
+                card.addEventListener('click', () => {
+                    state.activeFilm = film;
+                    SoundFX.playFilmLoad();
+                    updateViewfinderAppearance();
+                    renderFilmDrawer();
+                    dom.filmDrawerModal.classList.add('hidden');
+                    showToast(`Roll ${film.code} • Era ${film.era} terpasang`);
+                });
+
+                dom.filmRollGrid.appendChild(card);
+            });
+        }
+
+        // 9. MESIN PEMROSESAN FOTO ANALOG (PIXEL-LEVEL CANVAS RENDERING)
+        async function captureAndProcessPhoto() {
+            // Cek sumber gambar
+            let sourceElement = null;
+            let srcW = 0;
+            let srcH = 0;
+
+            if (state.sourceMode === 'live') {
+                if (!dom.video.videoWidth) {
+                    showToast('Kamera belum siap. Coba mode Unggah Foto.');
+                    return;
+                }
+                sourceElement = dom.video;
+                srcW = dom.video.videoWidth;
+                srcH = dom.video.videoHeight;
+            } else {
+                if (!dom.uploadedPreview.src || dom.uploadedPreview.classList.contains('hidden')) {
+                    showToast('Silakan unggah foto terlebih dahulu.');
+                    dom.imageUploadInput.click();
+                    return;
+                }
+                sourceElement = dom.uploadedPreview;
+                srcW = dom.uploadedPreview.naturalWidth;
+                srcH = dom.uploadedPreview.naturalHeight;
+            }
+
+            // Efek Shutter & Suara
+            SoundFX.playShutter();
+            dom.shutterCurtain.classList.remove('animate-shutter');
+            void dom.shutterCurtain.offsetWidth; // trigger reflow
+            dom.shutterCurtain.classList.add('animate-shutter');
+
+            if (state.flashMode === 'ON') {
+                dom.screenFlashOverlay.classList.remove('animate-shutter');
+                void dom.screenFlashOverlay.offsetWidth;
+                dom.screenFlashOverlay.classList.add('animate-shutter');
+            }
+
+            // Hitung dimensi crop sesuai aspek rasio 4:3 dan zoom
+            const targetAspect = 4 / 3;
+            let cropW = srcW;
+            let cropH = srcH;
+
+            if (srcW / srcH > targetAspect) {
+                cropW = srcH * targetAspect;
+            } else {
+                cropH = srcW / targetAspect;
+            }
+
+            cropW = cropW / state.zoomLevel;
+            cropH = cropH / state.zoomLevel;
+            const cropX = (srcW - cropW) / 2;
+            const cropY = (srcH - cropH) / 2;
+
+            // Resolusi output optimal (maksimal lebar 1440px agar tajam namun cepat)
+            const outW = Math.min(1440, Math.round(cropW));
+            const outH = Math.round(outW / targetAspect);
+
+            // Tentukan padding jika memakai bingkai 35mm Sprocket atau Slide Mount
+            let padX = 0;
+            let padY = 0;
+            if (state.frameStyle === 'SPROCKET') {
+                padX = Math.round(outW * 0.03);
+                padY = Math.round(outH * 0.13);
+            } else if (state.frameStyle === 'SLIDE') {
+                padX = Math.round(outW * 0.08);
+                padY = Math.round(outH * 0.08);
+            }
+
+            const totalW = outW + padX * 2;
+            const totalH = outH + padY * 2;
+
+            const canvas = dom.canvas;
+            canvas.width = totalW;
+            canvas.height = totalH;
+            const ctx = canvas.getContext('2d');
+
+            // Gambar latar bingkai luar jika ada
+            if (state.frameStyle === 'SPROCKET') {
+                ctx.fillStyle = '#0c0c0e';
+                ctx.fillRect(0, 0, totalW, totalH);
+                drawSprocketHoles(ctx, totalW, totalH, padY);
+            } else if (state.frameStyle === 'SLIDE') {
+                ctx.fillStyle = '#f4f1ea';
+                ctx.fillRect(0, 0, totalW, totalH);
+                ctx.strokeStyle = '#d6d1c4';
+                ctx.lineWidth = 4;
+                ctx.strokeRect(padX - 2, padY - 2, outW + 4, outH + 4);
+            }
+
+            // Gambar foto utama ke area tengah
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(padX, padY, outW, outH);
+            ctx.clip();
+
+            if (state.sourceMode === 'live' && state.facingMode === 'user') {
+                ctx.translate(padX + outW, padY);
+                ctx.scale(-1, 1);
+                ctx.drawImage(sourceElement, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+            } else {
+                ctx.drawImage(sourceElement, cropX, cropY, cropW, cropH, padX, padY, outW, outH);
+            }
+            ctx.restore();
+
+            // Terapkan Color Grading Pixel-level, Grain, & Halation
+            applyAnalogFilmPixels(ctx, padX, padY, outW, outH);
+
+            // Terapkan Vignette Lensa
+            drawVignette(ctx, padX, padY, outW, outH, state.activeFilm.vignetteStrength);
+
+            // Terapkan Bocor Cahaya (Light Leak) jika aktif
+            if (state.fxLightLeak) {
+                drawLightLeak(ctx, padX, padY, outW, outH);
+            }
+
+            // Terapkan Debu & Goresan Halus jika aktif
+            if (state.fxDustGrain) {
+                drawDustAndScratches(ctx, padX, padY, outW, outH);
+            }
+
+            // Terapkan Stempel Tanggal LED 90-an jika aktif
+            if (state.fxDateStamp) {
+                drawDateStamp(ctx, padX, padY, outW, outH);
+            }
+
+            // Ekspor ke Data URL JPEG
+            const finalDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+            const now = new Date();
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+            const photoEntry = {
+                id: Date.now().toString(),
+                dataUrl: finalDataUrl,
+                filmCode: state.activeFilm.code,
+                filmName: state.activeFilm.name,
+                era: state.activeFilm.era,
+                timestamp: `${getFormattedDateStamp()} • ${timeStr}`
+            };
+
+            state.photos.unshift(photoEntry);
+            saveDarkroomToStorage();
+            incrementExposureCounter();
+            updateDarkroomUI(true);
+            showToast(`Frame tersimpan (${state.activeFilm.code} • ${state.activeFilm.era})`);
+        }
+
+        // Manipulasi Pixel: Color LUT Kurva, Eksposur, Halation, CCD Bloom & Film Grain
+        function applyAnalogFilmPixels(ctx, x, y, w, h) {
+            const imgData = ctx.getImageData(x, y, w, h);
+            const data = imgData.data;
+            const film = state.activeFilm;
+            const g = film.grade;
+            const evGain = 1 + (state.evCompensation * 0.16) + (state.flashMode === 'ON' ? 0.15 : 0);
+            const grainIntensity = state.fxDustGrain ? film.grainAmount : film.grainAmount * 0.35;
+
+            for (let i = 0; i < data.length; i += 4) {
+                let r = data[i] * evGain;
+                let gr = data[i + 1] * evGain;
+                let b = data[i + 2] * evGain;
+
+                if (film.mono) {
+                    // Konversi Monokrom Perak (Luminance)
+                    let lum = 0.299 * r + 0.587 * gr + 0.114 * b;
+                    lum = ((lum - 128) * g.contrast) + 128 + g.rAdd;
+                    r = gr = b = lum;
+                } else if (film.specialMode === 'XPRO') {
+                    // Cross-Processing E-6 in C-41: Shadow cyan/biru, highlight kuning-hijau
+                    const lum = (r + gr + b) / 3;
+                    const shadowFactor = Math.max(0, (128 - lum) / 128);
+                    const highFactor = Math.max(0, (lum - 128) / 128);
+                    r = ((r - 128) * g.contrast + 128) * g.rMult + highFactor * 22 - shadowFactor * 10;
+                    gr = ((gr - 128) * g.contrast + 128) * g.gMult + highFactor * 16 + shadowFactor * 8;
+                    b = ((b - 128) * g.contrast + 128) * g.bMult - highFactor * 18 + shadowFactor * 28;
+                } else if (film.specialMode === 'DIGI_CCD') {
+                    // Simulasi Sensor CCD Awal 2000-an: Shadow dingin kebiruan & highlight bloom lembut
+                    const lum = (r + gr + b) / 3;
+                    const bloom = lum > 205 ? (lum - 205) * 0.45 : 0;
+                    r = ((r - 128) * g.contrast + 128) * g.rMult + g.rAdd + bloom;
+                    gr = ((gr - 128) * g.contrast + 128) * g.gMult + g.gAdd + bloom;
+                    b = ((b - 128) * g.contrast + 128) * g.bMult + g.bAdd + bloom * 1.1;
+                } else {
+                    // Kurva Kontras & Keseimbangan Warna Standar per Roll Film
+                    r = ((r - 128) * g.contrast + 128) * g.rMult + g.rAdd;
+                    gr = ((gr - 128) * g.contrast + 128) * g.gMult + g.gAdd;
+                    b = ((b - 128) * g.contrast + 128) * g.bMult + g.bAdd;
+
+                    // Efek Halation merah khas Cinestill 800T pada area sangat terang
+                    if (film.halation && (r > 215 && gr > 210 && b > 205)) {
+                        r += 28;
+                        gr -= 8;
+                        b -= 14;
+                    }
+                }
+
+                // Butiran Film Organik (Procedural Film Grain)
+                const noise = (Math.random() - 0.5) * grainIntensity;
+                data[i] = Math.min(255, Math.max(0, r + noise));
+                data[i + 1] = Math.min(255, Math.max(0, gr + noise));
+                data[i + 2] = Math.min(255, Math.max(0, b + noise));
+            }
+
+            ctx.putImageData(imgData, x, y);
+        }
+
+        function drawVignette(ctx, x, y, w, h, strength) {
+            const cx = x + w / 2;
+            const cy = y + h / 2;
+            const radius = Math.hypot(w / 2, h / 2);
+            const grad = ctx.createRadialGradient(cx, cy, radius * 0.48, cx, cy, radius);
+            grad.addColorStop(0, 'rgba(0,0,0,0)');
+            grad.addColorStop(1, `rgba(0,0,0,${strength})`);
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, w, h);
+        }
+
+        function drawLightLeak(ctx, x, y, w, h) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'screen';
+            // Variasi posisi bocor cahaya secara acak agar terasa organik
+            const onLeft = Math.random() > 0.35;
+            const leakX = onLeft ? x + w * 0.06 : x + w * 0.94;
+            const leakY = y + h * (0.2 + Math.random() * 0.65);
+
+            const grad = ctx.createRadialGradient(leakX, leakY, 10, leakX, leakY, w * 0.65);
+            grad.addColorStop(0, 'rgba(255, 85, 15, 0.85)');
+            grad.addColorStop(0.35, 'rgba(255, 165, 40, 0.45)');
+            grad.addColorStop(0.7, 'rgba(220, 38, 38, 0.18)');
+            grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+
+            ctx.fillStyle = grad;
+            ctx.fillRect(x, y, w, h);
+            ctx.restore();
+        }
+
+        function drawDustAndScratches(ctx, x, y, w, h) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255, 250, 240, 0.22)';
+            ctx.fillStyle = 'rgba(255, 250, 240, 0.26)';
+
+            // Partikel debu halus
+            const speckCount = 28;
+            for (let i = 0; i < speckCount; i++) {
+                const dx = x + Math.random() * w;
+                const dy = y + Math.random() * h;
+                const rad = 0.6 + Math.random() * 1.4;
+                ctx.beginPath();
+                ctx.arc(dx, dy, rad, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Serat rambut tipis (2-3 helai kecil)
+            for (let j = 0; j < 2; j++) {
+                const sx = x + Math.random() * w;
+                const sy = y + Math.random() * h;
+                ctx.lineWidth = 0.9;
+                ctx.beginPath();
+                ctx.moveTo(sx, sy);
+                ctx.quadraticCurveTo(
+                    sx + (Math.random() - 0.5) * 35,
+                    sy + (Math.random() - 0.5) * 35,
+                    sx + (Math.random() - 0.5) * 50,
+                    sy + (Math.random() - 0.5) * 50
+                );
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawDateStamp(ctx, x, y, w, h) {
+            ctx.save();
+            const fontSize = Math.max(18, Math.round(w * 0.032));
+            ctx.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'bottom';
+
+            const stampText = getFormattedDateStamp();
+            const posX = x + w - Math.round(w * 0.045);
+            const posY = y + h - Math.round(h * 0.045);
+
+            // Efek pendaran LED Oranye-Merah ala kamera tanggal 90-an
+            ctx.shadowColor = 'rgba(255, 65, 0, 0.95)';
+            ctx.shadowBlur = Math.round(fontSize * 0.45);
+            ctx.fillStyle = '#ff6d1f';
+            ctx.fillText(stampText, posX, posY);
+
+            // Inti teks lebih terang
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ff9e44';
+            ctx.fillText(stampText, posX, posY);
+            ctx.restore();
+        }
+
+        function drawSprocketHoles(ctx, totalW, totalH, padY) {
+            const holeW = Math.round(padY * 0.34);
+            const holeH = Math.round(padY * 0.52);
+            const gap = Math.round(holeW * 1.45);
+            const radius = Math.round(holeW * 0.22);
+
+            ctx.fillStyle = '#f4f4f5';
+            const topY = Math.round((padY - holeH) / 2);
+            const botY = totalH - padY + topY;
+
+            for (let hx = Math.round(gap * 0.6); hx < totalW - holeW; hx += holeW + gap) {
+                roundRect(ctx, hx, topY, holeW, holeH, radius);
+                ctx.fill();
+                roundRect(ctx, hx, botY, holeW, holeH, radius);
+                ctx.fill();
+            }
+
+            // Kode tepi film 35mm kecil
+            ctx.fillStyle = '#d97706';
+            ctx.font = `bold ${Math.max(10, Math.round(padY * 0.2))}px "JetBrains Mono", monospace`;
+            ctx.fillText(`35MM • ${state.activeFilm.code} • ${state.activeFilm.era}`, Math.round(gap * 0.6), Math.round(padY * 0.22));
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        // 10. PENGHITUNG FRAME, LOCALSTORAGE & MANAJEMEN GALERI KAMAR GELAP
+        function loadDarkroomFromStorage() {
+            try {
+                const raw = localStorage.getItem(DARKROOM_STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        state.photos = parsed;
+                    }
+                }
+            } catch (e) {
+                state.photos = [];
+            }
+        }
+
+        function saveDarkroomToStorage() {
+            try {
+                // Batasi maksimal 24 foto terbaru agar tidak melebihi kuota localStorage
+                const trimmed = state.photos.slice(0, 24);
+                state.photos = trimmed;
+                localStorage.setItem(DARKROOM_STORAGE_KEY, JSON.stringify(trimmed));
+            } catch (e) {
+                // Jika kuota penuh, pangkas foto terlama dan coba simpan ulang
+                try {
+                    state.photos = state.photos.slice(0, 10);
+                    localStorage.setItem(DARKROOM_STORAGE_KEY, JSON.stringify(state.photos));
+                } catch (err) {}
+            }
+        }
+
+        function incrementExposureCounter() {
+            state.exposureCount = state.exposureCount >= state.maxExposures ? 1 : state.exposureCount + 1;
+            const formatted = String(state.exposureCount).padStart(2, '0');
+            dom.frameCounter.textContent = `${formatted}/${state.maxExposures}`;
+        }
+
+        function updateDarkroomUI(hasNew = false) {
+            dom.galleryCount.textContent = state.photos.length;
+
+            if (state.photos.length > 0) {
+                dom.latestThumbImg.src = state.photos[0].dataUrl;
+                dom.latestThumbImg.classList.remove('hidden');
+                dom.emptyThumbIcon.classList.add('hidden');
+                dom.emptyDarkroomState.classList.add('hidden');
+                if (hasNew) dom.newBadge.classList.remove('hidden');
+            } else {
+                dom.latestThumbImg.classList.add('hidden');
+                dom.emptyThumbIcon.classList.remove('hidden');
+                dom.emptyDarkroomState.classList.remove('hidden');
+                dom.newBadge.classList.add('hidden');
+            }
+
+            dom.photoGrid.innerHTML = '';
+            state.photos.forEach((photo, idx) => {
+                const frameNum = String(state.photos.length - idx).padStart(2, '0');
+                const eraTag = photo.era ? `<span class="px-1 rounded bg-zinc-800 text-zinc-300">${photo.era}</span>` : '';
+                const item = document.createElement('div');
+                item.className = 'group bg-zinc-900 border border-zinc-800 hover:border-amber-500/70 rounded-xl overflow-hidden cursor-pointer transition flex flex-col shadow-lg';
+                item.innerHTML = `
+                    <div class="px-2.5 py-1 bg-zinc-950 flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                        <span class="text-amber-400 font-bold">#${frameNum}</span>
+                        <div class="flex items-center gap-1">${eraTag}<span>${photo.filmCode}</span></div>
+                    </div>
+                    <div class="aspect-[4/3] bg-black overflow-hidden">
+                        <img src="${photo.dataUrl}" alt="Frame ${frameNum}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                    </div>
+                    <div class="px-2.5 py-1.5 flex items-center justify-between text-[10px] text-zinc-400">
+                        <span>${photo.timestamp}</span>
+                        <span class="text-amber-400 font-medium">Lihat →</span>
+                    </div>
+                `;
+                item.addEventListener('click', () => openPhotoViewer(photo));
+                dom.photoGrid.appendChild(item);
+            });
+        }
+
+        function openPhotoViewer(photo) {
+            state.selectedPhotoId = photo.id;
+            dom.viewerFullImg.src = photo.dataUrl;
+            const eraPrefix = photo.era ? `[${photo.era}] ` : '';
+            dom.viewerFilmBadge.textContent = `${eraPrefix}${photo.filmCode} • ${photo.filmName}`;
+            dom.viewerTimestamp.textContent = photo.timestamp;
+            dom.photoViewerModal.classList.remove('hidden');
+        }
+
+        // 11. EVENT LISTENERS
+        function initEventListeners() {
+            // Mode Kamera Live vs Unggah Foto
+            dom.modeLiveBtn.addEventListener('click', () => {
+                state.sourceMode = 'live';
+                dom.modeLiveBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-semibold transition';
+                dom.modeUploadBtn.className = 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-medium transition';
+                startCamera();
+                updateViewfinderAppearance();
+            });
+
+            dom.modeUploadBtn.addEventListener('click', () => {
+                dom.imageUploadInput.click();
+            });
+
+            dom.fallbackUploadTrigger.addEventListener('click', () => {
+                dom.imageUploadInput.click();
+            });
+
+            dom.imageUploadInput.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    state.sourceMode = 'upload';
+                    if (state.stream) {
+                        state.stream.getTracks().forEach(t => t.stop());
+                    }
+                    dom.modeUploadBtn.className = 'px-2.5 py-1 rounded-lg bg-amber-500 text-zinc-950 font-semibold transition';
+                    dom.modeLiveBtn.className = 'px-2.5 py-1 rounded-lg text-zinc-400 hover:text-white font-medium transition';
+                    dom.video.classList.add('hidden');
+                    dom.cameraFallback.classList.add('hidden');
+                    dom.uploadedPreview.src = ev.target.result;
+                    dom.uploadedPreview.classList.remove('hidden');
+                    updateViewfinderAppearance();
+                    showToast('Foto dimuat ke viewfinder');
+                };
+                reader.readAsDataURL(file);
+            });
+
+            // Ganti Kamera Depan / Belakang
+            dom.switchCameraBtn.addEventListener('click', () => {
+                state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+                if (state.sourceMode === 'live') {
+                    startCamera();
+                    updateViewfinderAppearance();
+                }
+            });
+
+            // Flash Toggle
+            dom.flashToggleBtn.addEventListener('click', () => {
+                state.flashMode = state.flashMode === 'OFF' ? 'ON' : 'OFF';
+                dom.flashLabel.textContent = state.flashMode;
+                dom.flashToggleBtn.classList.toggle('border-amber-500', state.flashMode === 'ON');
+                showToast(`Flash ${state.flashMode}`);
+            });
+
+            // Zoom Toggle (1.0x -> 1.5x -> 2.0x)
+            dom.zoomToggleBtn.addEventListener('click', () => {
+                const levels = [1.0, 1.5, 2.0];
+                const nextIdx = (levels.indexOf(state.zoomLevel) + 1) % levels.length;
+                state.zoomLevel = levels[nextIdx];
+                dom.zoomToggleBtn.textContent = `${state.zoomLevel.toFixed(1)}x`;
+                updateViewfinderAppearance();
+            });
+
+            // EV Slider
+            dom.evSlider.addEventListener('input', (e) => {
+                state.evCompensation = parseFloat(e.target.value);
+                const prefix = state.evCompensation > 0 ? '+' : '';
+                dom.evValue.textContent = `${prefix}${state.evCompensation.toFixed(1)}`;
+                updateViewfinderAppearance();
+            });
+
+            // Toggle Efek Analog (Tanggal, Bocor Cahaya, Debu, Bingkai)
+            dom.toggleDateBtn.addEventListener('click', () => {
+                state.fxDateStamp = !state.fxDateStamp;
+                styleToggleButton(dom.toggleDateBtn, state.fxDateStamp);
+                updateViewfinderAppearance();
+            });
+
+            dom.toggleLeakBtn.addEventListener('click', () => {
+                state.fxLightLeak = !state.fxLightLeak;
+                styleToggleButton(dom.toggleLeakBtn, state.fxLightLeak);
+                updateViewfinderAppearance();
+            });
+
+            dom.toggleDustBtn.addEventListener('click', () => {
+                state.fxDustGrain = !state.fxDustGrain;
+                styleToggleButton(dom.toggleDustBtn, state.fxDustGrain);
+            });
+
+            dom.toggleFrameBtn.addEventListener('click', () => {
+                const modes = ['FULL', 'SPROCKET', 'SLIDE'];
+                const labels = { FULL: 'FULL', SPROCKET: '35MM', SLIDE: 'SLIDE' };
+                const next = modes[(modes.indexOf(state.frameStyle) + 1) % modes.length];
+                state.frameStyle = next;
+                dom.frameModeBadge.textContent = labels[next];
+                styleToggleButton(dom.toggleFrameBtn, next !== 'FULL');
+                showToast(`Bingkai cetak: ${labels[next]}`);
+            });
+
+            dom.cycleDateStyleBtn.addEventListener('click', () => {
+                state.dateMode = state.dateMode === 'ERA' ? 'CURRENT' : 'ERA';
+                updateViewfinderAppearance();
+                showToast(state.dateMode === 'ERA' ? `Tahun mengikuti era ${state.activeFilm.era}` : 'Tahun mengikuti kalender saat ini');
+            });
+
+            // Tab Filter Era di Laci Roll Film
+            dom.eraFilterTabs.addEventListener('click', (e) => {
+                const btn = e.target.closest('.era-tab-btn');
+                if (!btn) return;
+                state.selectedEraTab = btn.getAttribute('data-era');
+                renderFilmDrawer();
+            });
+
+            // Laci Roll Film
+            dom.openFilmDrawerBtn.addEventListener('click', () => {
+                renderFilmDrawer();
+                dom.filmDrawerModal.classList.remove('hidden');
+            });
+            dom.closeFilmDrawerBtn.addEventListener('click', () => {
+                dom.filmDrawerModal.classList.add('hidden');
+            });
+
+            // Tombol Shutter Utama
+            dom.shutterBtn.addEventListener('click', captureAndProcessPhoto);
+
+            // Kamar Gelap
+            dom.openDarkroomBtn.addEventListener('click', () => {
+                dom.newBadge.classList.add('hidden');
+                updateDarkroomUI(false);
+                dom.darkroomModal.classList.remove('hidden');
+            });
+            dom.closeDarkroomBtn.addEventListener('click', () => {
+                dom.darkroomModal.classList.add('hidden');
+            });
+            dom.clearRollBtn.addEventListener('click', () => {
+                state.photos = [];
+                saveDarkroomToStorage();
+                updateDarkroomUI(false);
+                showToast('Roll di Kamar Gelap dikosongkan');
+            });
+
+            // Viewer Foto Tunggal
+            dom.closeViewerBtn.addEventListener('click', () => {
+                dom.photoViewerModal.classList.add('hidden');
+            });
+            dom.downloadSingleBtn.addEventListener('click', () => {
+                const photo = state.photos.find(p => p.id === state.selectedPhotoId);
+                if (!photo) return;
+                const fileName = `FIMO_${photo.filmCode.replace(/\s+/g, '')}_${photo.id}.jpg`;
+                const cap = window.Capacitor;
+                if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.Plugins.Filesystem && cap.Plugins.Share) {
+                    // Versi APK: simpan ke cache lalu buka menu Bagikan/Simpan
+                    const base64 = photo.dataUrl.split(',')[1];
+                    cap.Plugins.Filesystem.writeFile({ path: fileName, data: base64, directory: 'CACHE' })
+                        .then(res => cap.Plugins.Share.share({ title: fileName, files: [res.uri] }))
+                        .then(() => showToast('Foto siap disimpan / dibagikan'))
+                        .catch(() => showToast('Gagal menyimpan foto'));
+                    return;
+                }
+                const link = document.createElement('a');
+                link.download = fileName;
+                link.href = photo.dataUrl;
+                link.click();
+                showToast('Foto berhasil diunduh!');
+            });
+            dom.deleteSingleBtn.addEventListener('click', () => {
+                state.photos = state.photos.filter(p => p.id !== state.selectedPhotoId);
+                saveDarkroomToStorage();
+                dom.photoViewerModal.classList.add('hidden');
+                updateDarkroomUI(false);
+                showToast('Foto dihapus');
+            });
+        }
+
+        function styleToggleButton(btn, isActive) {
+            if (isActive) {
+                btn.className = 'fx-toggle-btn active bg-zinc-800/90 border border-amber-500/70 text-amber-300 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition';
+            } else {
+                btn.className = 'fx-toggle-btn bg-zinc-900/90 border border-zinc-800 text-zinc-400 rounded-xl py-2 px-1.5 flex flex-col items-center justify-center gap-1 transition';
+            }
+        }
+
+        // BOOTSTRAP APLIKASI
+        window.addEventListener('DOMContentLoaded', () => {
+            loadDarkroomFromStorage();
+            initEventListeners();
+            updateViewfinderAppearance();
+            updateDarkroomUI(false);
+            startCamera();
+        });
+    </script>
+</body>
+</html>
